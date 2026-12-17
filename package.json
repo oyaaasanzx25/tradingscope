@@ -1,7 +1,7 @@
 {
-  "name": "tradingscope",
+  "name": "lensachart",
   "version": "1.0.0",
-  "description": "",
+  "description": "LensaChart \u2014 grafik kripto live multi-exchange, alat gambar, indikator",
   "main": "index.js",
   "scripts": {
     "test": "node test.mjs",

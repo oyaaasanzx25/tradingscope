@@ -13,7 +13,8 @@ const $ = (s) => document.querySelector(s),
     "Chainlink",
     "Polkadot",
   ],
-  frames = ["1m", "5m", "15m", "1h", "4h", "1d", "1w"];
+  framesAll = ["1m","3m","5m","15m","30m","1h","2h","4h","6h","12h","1d","3d","1w","1M"];
+let frames = framesFor(exchange);
 let symbol = "BTC",
   interval = "1h",
   rows = [],
@@ -25,8 +26,9 @@ let symbol = "BTC",
   loadingOlder = false,
   hasOlder = true;
 try {
-  const s = JSON.parse(localStorage.scope);
+  const s = JSON.parse(localStorage.lensachart || localStorage.scope);
   if (coins.includes(s.symbol)) symbol = s.symbol;
+  if (EXCHANGES[s.exchange]) { exchange = s.exchange; frames = framesFor(exchange); }
   if (frames.includes(s.interval)) interval = s.interval;
 } catch {}
 const digits = (s) =>
@@ -124,18 +126,6 @@ const quiet = { lastValueVisible: false, priceLineVisible: false },
     priceScaleId: "vol",
   });
 volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-const lines = ["#ffb54a", "#9b90ff", "#63caff"].map((color, i) => ({
-  color,
-  name: ["MA 20", "MA 50", "EMA 20"][i],
-  series: chart.addSeries(L.LineSeries, {
-    ...quiet,
-    color,
-    lineWidth: 2,
-    visible: i !== 2,
-    crosshairMarkerVisible: false,
-  }),
-  values: [],
-}));
 function legend() {
   const b = hover || rows.at(-1);
   if (!b) return;
@@ -146,15 +136,7 @@ function legend() {
         `<span>${x[0].toUpperCase()} <b class="${sign(b.close - b.open)}">${fmt(b[x])}</b></span>`,
     )
     .join("");
-  $("#ma").innerHTML =
-    lines
-      .filter((l) => l.series.options().visible)
-      .map(
-        (l) =>
-          `<span style="color:${l.color}">${l.name} &nbsp;${fmt(l.values.get(b.time))}</span>`,
-      )
-      .join("") +
-    (volume.options().visible ? `<b>Vol ${compact(b.volume)}</b>` : "");
+  $("#ma").innerHTML = indLegend(b);
 }
 chart.subscribeCrosshairMove((e) => {
   hover = e.time && rows.find((b) => b.time === e.time);
@@ -181,12 +163,7 @@ function draw(update = false) {
       color: (b.close >= b.open ? up : down) + "77",
     })),
   );
-  lines.forEach((l, i) => {
-    const a = calc(rows, i === 1 ? 50 : 20, i === 2);
-    paint(l.series, a);
-    if (!update) l.values = new Map(a.map((p) => [p.time, p.value]));
-    else if (a.length) l.values.set(a.at(-1).time, a.at(-1).value);
-  });
+  indDraw(update);
   $("#price").textContent = fmt(rows.at(-1)?.close);
   legend();
 }
@@ -205,7 +182,7 @@ async function load() {
   session = new AbortController();
   const { signal } = session;
   try {
-    localStorage.scope = JSON.stringify({ symbol, interval });
+    localStorage.lensachart = JSON.stringify({ symbol, interval, exchange });
   } catch {}
   rows = [];
   hover = null;
@@ -213,10 +190,12 @@ async function load() {
   hasOlder = true;
   draw();
   status("Memuat");
-  $("#message").textContent = `Memuat ${symbol}/USDT…`;
+  $("#message").textContent = `Memuat ${symbol}/USDT · ${EXCHANGES[exchange].label}…`;
+  $("#dataSrc").textContent = `Data publik ${EXCHANGES[exchange].label}. Informasi ini bukan saran investasi.`;
+  window.drawReload?.();
   $("#pair").innerHTML =
     image(symbol) +
-    `<span>${symbol}/USDT<small>${names[coins.indexOf(symbol)]} · Binance Spot</small></span>`;
+    `<span>${symbol}/USDT<small>${names[coins.indexOf(symbol)]} · ${EXCHANGES[exchange].label}</small></span>`;
   document
     .querySelectorAll("[data-t]")
     .forEach((b) => b.classList.toggle("active", b.dataset.t === interval));
@@ -225,7 +204,7 @@ async function load() {
     .forEach((b) => b.classList.toggle("active", b.dataset.coin === symbol));
   stats();
   const precision = digits(symbol);
-  for (const p of [...plots, ...lines.map((l) => l.series)])
+  for (const p of plots)
     p.applyOptions({
       priceFormat: { type: "price", precision, minMove: 10 ** -precision },
     });
@@ -238,7 +217,7 @@ async function load() {
     if (signal.aborted) return;
     status("Terputus");
     $("#message").innerHTML =
-      "Riwayat Binance tidak tersedia.<button>Coba lagi</button>";
+      `Riwayat ${EXCHANGES[exchange].label} tidak tersedia (jaringan/CORS/symbol).<button>Coba lagi</button>`;
     $("#message button").onclick = load;
     return;
   }
@@ -247,35 +226,23 @@ async function load() {
   $("#message").textContent = "";
   status("Menghubungkan");
   let lost = false;
-  stream(
-    `ws/${symbol.toLowerCase()}usdt@kline_${interval}`,
-    signal,
-    ({ k }) => {
-      if (!k || k.s !== symbol + "USDT" || k.i !== interval) return;
-      if (lost && k.t / 1000 > rows.at(-1).time) {
-        load();
-        return;
-      }
-      lost = false;
-      const b = {
-        time: k.t / 1000,
-        open: +k.o,
-        high: +k.h,
-        low: +k.l,
-        close: +k.c,
-        volume: +k.v,
-      };
-      if (merge(rows, b)) {
-        if (hover?.time === b.time) hover = b;
-        draw(true);
-        status("Live");
-      }
-    },
-    () => {
-      lost = true;
-      status("Menyambung ulang");
-    },
-  );
+  liveKline(symbol, interval, signal, (b) => {
+    if (lost && rows.length && b.time > rows.at(-1).time + 1) {
+      // Ada jeda data: muat ulang supaya tidak ada candle bolong.
+      const step = rows.length > 1 ? rows.at(-1).time - rows.at(-2).time : 0;
+      if (step && b.time - rows.at(-1).time > step * 1.5) { load(); return; }
+    }
+    lost = false;
+    if (merge(rows, b)) {
+      if (hover?.time === b.time) hover = b;
+      draw(true);
+      status("Live");
+      window.drawRefresh?.();
+    }
+  }, () => {
+    lost = true;
+    status("Menyambung ulang");
+  });
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(async (range) => {
   if (!range || range.from > 15 || !rows.length || loadingOlder || !hasOlder)
@@ -286,7 +253,7 @@ chart.timeScale().subscribeVisibleLogicalRangeChange(async (range) => {
   try {
     const earlier = await historyFor(symbol, interval, signal, end);
     if (signal.aborted) return;
-    hasOlder = earlier.length === 500;
+    hasOlder = earlier.length >= 100;
     if (earlier.length) {
       const r = chart.timeScale().getVisibleLogicalRange();
       rows = earlier.concat(rows);
@@ -333,39 +300,16 @@ function startWatch() {
   watchSession?.abort();
   watchSession = new AbortController();
   const { signal } = watchSession;
+  quotes = {};
   $("#ticker").textContent = "Memuat";
-  rest(
-    "ticker/24hr?symbols=" +
-      encodeURIComponent(JSON.stringify(coins.map((s) => s + "USDT"))) +
-      "&type=MINI",
-    signal,
-  )
-    .then((a) => {
-      if (!signal.aborted)
-        for (const q of a)
-          quote(
-            q.symbol.slice(0, -4),
-            q.lastPrice,
-            q.openPrice,
-            q.highPrice,
-            q.lowPrice,
-            q.quoteVolume,
-            q.closeTime,
-          );
-    })
-    .catch(() => {
-      if (!signal.aborted) $("#ticker").textContent = "Menunggu stream";
-    });
-  stream(
-    "stream?streams=" +
-      coins.map((s) => s.toLowerCase() + "usdt@miniTicker").join("/"),
-    signal,
-    ({ data: q }) => {
-      quote(q.s.slice(0, -4), q.c, q.o, q.h, q.l, q.q, q.E);
-      $("#ticker").textContent = "Binance Spot";
-    },
-    () => ($("#ticker").textContent = "Data tertunda"),
-  );
+  const apply = (t) => {
+    quote(t.symbol, t.last, t.open, t.high, t.low, t.quoteVolume, t.time);
+    $("#ticker").textContent = EXCHANGES[exchange].label;
+  };
+  tickersFor(coins, signal).then((a) => { if (!signal.aborted) a.forEach(apply); })
+    .catch(() => { if (!signal.aborted) $("#ticker").textContent = "Menunggu data"; });
+  liveTickers(coins, signal, apply,
+    () => { if (!signal.aborted) $("#ticker").textContent = "Data tertunda"; });
 }
 const dialog = $("dialog");
 function modal(title, html) {
@@ -381,12 +325,23 @@ function choose(s) {
     load();
   }
 }
-$("#times").innerHTML = frames
-  .map(
-    (t) =>
-      `<button data-t="${t}">${t.replace("d", "D").replace("w", "W")}</button>`,
-  )
+function renderTimes() {
+  $("#times").innerHTML = frames
+    .map((t) => `<button data-t="${t}" class="${t === interval ? "active" : ""}">${t.replace("d", "D").replace("w", "W")}</button>`)
+    .join("");
+}
+renderTimes();
+$("#exchange").innerHTML = Object.entries(EXCHANGES)
+  .map(([k, v]) => `<option value="${k}" ${k === exchange ? "selected" : ""}>${v.label}</option>`)
   .join("");
+$("#exchange").onchange = (e) => {
+  exchange = e.target.value;
+  frames = framesFor(exchange);
+  if (!frames.includes(interval)) interval = frames.includes("1h") ? "1h" : frames[0];
+  renderTimes();
+  load();
+  startWatch();
+};
 $("#times").onclick = (e) => {
   const t = e.target.dataset.t;
   if (t && interval !== t) {
@@ -439,25 +394,6 @@ $("#pair").onclick = $("#find").onclick = () => {
     }
   };
 };
-$("#ind").onclick = () => {
-  const items = [...lines, { name: "Volume", series: volume }];
-  modal(
-    "Indikator",
-    items
-      .map(
-        ({ name, series }, i) =>
-          `<label><input id="i${i}" type="checkbox" ${series.options().visible ? "checked" : ""}>${name}</label>`,
-      )
-      .join(""),
-  );
-  items.forEach(
-    ({ series }, i) =>
-      ($("#i" + i).onchange = (e) => {
-        series.applyOptions({ visible: e.target.checked });
-        legend();
-      }),
-  );
-};
 $("#kind").onclick = () => {
   modal(
     "Jenis grafik",
@@ -494,5 +430,3 @@ addEventListener("pageshow", (e) => {
     startWatch();
   }
 });
-load();
-startWatch();

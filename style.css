@@ -552,3 +552,102 @@ body.focus article {
     min-height: 495px;
   }
 }
+
+/* ===== LensaChart: menu, exchange, gambar, indikator, trading, login ===== */
+.menu { gap: 2px; }
+.menu button.active { color: var(--mint); background: #18352f; }
+#login { border: 1px solid #354052; padding: 0 14px; color: var(--mint); }
+.exwrap { display: flex; flex-direction: column; gap: 2px; width: auto; min-height: 0; padding: 0; font-size: 10.5px; color: var(--soft); }
+.exwrap:hover { background: none; }
+select { font: inherit; color: inherit; background: var(--panel); border: 1px solid #354052; border-radius: 7px; min-height: 34px; padding: 0 8px; cursor: pointer; }
+select:focus-visible { outline: 2px solid var(--mint); }
+.stage { display: flex; }
+.rail { width: 46px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail button { width: 38px; min-height: 38px; padding: 0; color: #aebccf; flex: none; }
+.rail button.active { color: var(--mint); background: #18352f; }
+.rail .sep { width: 22px; border-top: 1px solid var(--line); margin: 5px 0; flex: none; }
+.plotwrap { position: relative; flex: 1; min-width: 0; }
+#draw { position: absolute; inset: 0; z-index: 3; pointer-events: none; touch-action: none; }
+#draw.armed { pointer-events: auto; cursor: crosshair; }
+.drawbar { display: flex; align-items: center; gap: 10px; padding: 5px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; min-height: 44px; }
+.drawhint { font-size: 11.5px; color: var(--soft); margin-right: auto; }
+.swatches, .widths { display: flex; gap: 5px; align-items: center; }
+.swatches button { width: 20px; min-height: 20px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+.swatches button.active { border-color: #fff; }
+.colorpick { width: 30px; min-height: 30px; padding: 2px; border: 1px solid #354052; border-radius: 7px; overflow: hidden; }
+.colorpick input { width: 100%; min-height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.widths button { min-height: 30px; padding: 0 9px; color: #aebccf; }
+.widths button.active { color: var(--mint); background: #18352f; }
+.drawbar > button { min-height: 32px; color: #aebccf; }
+.drawbar > button.active, #magnet[aria-pressed="true"] { color: var(--mint); background: #18352f; }
+.drawbar > button:disabled { opacity: .35; cursor: default; }
+#clearDraw { font-size: 12px; }
+.indrow { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.indrow .indname { width: auto; flex: 1; min-width: 130px; min-height: 34px; padding: 0; }
+.indparam { width: auto; min-height: 34px; padding: 0; font-size: 11px; color: var(--soft); gap: 5px; }
+.indparam input { width: 62px; min-height: 32px; padding: 4px 7px; }
+.indrow input[type="color"] { width: 34px; min-height: 32px; padding: 2px; }
+.indrow [data-act="del"] { width: 32px; min-height: 32px; padding: 0; font-size: 17px; color: var(--soft); }
+.indadd { display: flex; flex-wrap: wrap; gap: 6px; }
+.indadd button { width: auto; min-height: 34px; border: 1px solid #354052; font-size: 12px; }
+dialog h3 { font-size: 13px; margin: 16px 0 8px; }
+dialog .primary, #tradePane .primary { width: 100%; min-height: 44px; background: var(--mint); color: #102821; font-weight: 800; justify-content: center; }
+.soon { color: var(--soft); line-height: 1.55; }
+.tabs { display: flex; gap: 2px; margin-right: auto; }
+.tabs button { color: var(--soft); font-size: 14px; min-height: 38px; }
+.tabs button.active { color: #fff; background: #202936; }
+#watchPane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#watchPane[hidden], #tradePane[hidden] { display: none; }
+#tradePane { padding: 16px 18px; overflow-y: auto; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.sides button { min-height: 42px; border: 1px solid #354052; font-weight: 800; }
+.sides button.active.buy { background: #14352f; color: var(--up); border-color: var(--up); }
+.sides button.active.sell { background: #3b202b; color: var(--down); border-color: var(--down); }
+.tfield { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; min-height: 0; padding: 0; margin-bottom: 12px; font-size: 11.5px; color: var(--soft); }
+.tfield:hover { background: none; }
+.tfield input, .tfield select { width: 100%; min-height: 42px; }
+.ttotal { display: flex; justify-content: space-between; padding: 10px 0; color: var(--soft); font-size: 12px; }
+.ttotal b { color: #fff; }
+#ordGo.buy { background: var(--up); }
+#ordGo.sell { background: var(--down); color: #2b0f16; }
+.tnote { color: var(--soft); font-size: 11.5px; line-height: 1.55; background: #1a212d; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; }
+#tradePane .ghost { width: 100%; min-height: 42px; border: 1px solid #354052; justify-content: center; }
+#tradePane h3 { font-size: 13px; margin: 20px 0 6px; }
+.tempty { color: var(--soft); font-size: 12px; margin: 0; }
+.authTabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.authTabs button { min-height: 38px; border: 1px solid #354052; justify-content: center; font-size: 12.5px; }
+.authTabs button.active { color: var(--mint); background: #18352f; border-color: var(--mint); }
+.authField { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; min-height: 0; padding: 0; margin-bottom: 10px; font-size: 11.5px; color: var(--soft); }
+.authField:hover { background: none; }
+.authField input { width: 100%; min-height: 42px; }
+.googleBtn { width: 100%; min-height: 44px; border: 1px solid #354052; justify-content: center; margin-top: 8px; }
+@media (max-width: 740px) {
+  .menu { display: none; }
+  .rail { width: 40px; padding: 6px 2px; }
+  .rail button { width: 34px; min-height: 36px; }
+  .drawhint { display: none; }
+  .drawbar { gap: 6px; padding: 5px 8px; }
+  section { grid-template-columns: auto auto auto; }
+  .exwrap span { display: none; }
+  #exchange { max-width: 104px; font-size: 12px; }
+  #login { padding: 0 10px; }
+}
+nav { min-width: 0; }
+#times { overflow-x: auto; scrollbar-width: none; min-width: 0; }
+#times::-webkit-scrollbar { display: none; }
+#times button { flex: none; }
+.tools { flex: none; }
+article { overflow: hidden; }
+@media (max-width: 740px) {
+  header { gap: 10px; }
+  #status { font-size: 0; gap: 0; }
+  #status:before { width: 9px; height: 9px; }
+  h1 { font-size: 17px; }
+}
+@media (max-width: 740px) {
+  #times { flex: 1; max-width: none; }
+  #times button { flex: none; min-width: 36px; padding: 0 4px; }
+  .tools { width: auto; max-width: none; }
+  .tools button { flex: none; min-width: 38px; }
+}

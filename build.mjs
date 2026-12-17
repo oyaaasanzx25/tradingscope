@@ -23,7 +23,7 @@ const parts = {
   ),
   js:
     `const icons=${JSON.stringify(icons)};\n` +
-    ["core", "feed", "ui"].map((s) => read(s + ".js")).join("\n"),
+    ["core", "feed", "ui", "ind", "draw", "app"].map((s) => read(s + ".js")).join("\n"),
   lib: read(lib + "dist/lightweight-charts.standalone.production.js"),
   notice: read("NOTICE").replace(
     "https://www.tradingview.com/",
