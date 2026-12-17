@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const code = readFileSync("core.js", "utf8");
+const { merge, calc } = Function(code + ";return {merge,calc}")();
+const a = [1, 2, 3].map((time) => ({ time, close: time }));
+merge(a, { time: 3, close: 6 });
+assert.equal(a.length, 3);
+assert.equal(a[2].close, 6);
+merge(a, { time: 2, close: 4 });
+assert.equal(a[1].close, 2);
+merge(a, { time: 4, close: 8 });
+assert.equal(a.length, 4);
+assert.equal(calc(a, 3, false).at(-1).value, 16 / 3);
+assert.equal(calc(a, 3, true).at(-1).value, 5.5);
+console.log("OK merge / SMA / EMA");

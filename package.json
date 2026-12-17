@@ -1,0 +1,20 @@
+{
+  "name": "tradingscope",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "cryptocurrency-icons": "^0.18.1",
+    "lightweight-charts": "^5.4.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}
